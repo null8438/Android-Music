@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">シンプル音楽</string>
+    <string name="pick_folder">フォルダ選択</string>
+    <string name="extensions">拡張子</string>
+    <string name="no_folder">「フォルダ選択」で音楽フォルダを選んでください</string>
+    <string name="not_playing">再生していません</string>
+    <string name="ext_dialog_title">対象の拡張子（カンマ区切り）</string>
+    <string name="ok">OK</string>
+    <string name="cancel">キャンセル</string>
+    <string name="reset">既定に戻す</string>
+    <string name="scanning">読み込み中…</string>
+    <string name="track_count">%d 曲</string>
+    <string name="shuffle">シャッフル</string>
+    <string name="repeat">リピート</string>
+    <string name="previous">前の曲</string>
+    <string name="next">次の曲</string>
+    <string name="play_pause">再生/一時停止</string>
+</resources>
