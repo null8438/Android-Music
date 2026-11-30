@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">シンプル音楽</string>
+    <string name="app_name">Music</string>
     <string name="library">ライブラリ</string>
     <string name="tab_albums">アルバム</string>
     <string name="tab_artists">アーティスト</string>

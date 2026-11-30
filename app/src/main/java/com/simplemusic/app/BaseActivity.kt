@@ -22,6 +22,7 @@ open class BaseActivity : ComponentActivity() {
         theme.applyStyle(AppSettings.accentStyle(this), true)
         theme.applyStyle(AppSettings.bgStyle(this), true)
         appliedStyle = AppSettings.styleVersion(this)
+        Covers.light = TypedValue().let { theme.resolveAttribute(R.attr.appIsLight, it, true) && it.data != 0 }
         super.onCreate(savedInstanceState)
         @Suppress("DEPRECATION")
         window.statusBarColor = themeColor(R.attr.appBg)
@@ -41,4 +42,7 @@ open class BaseActivity : ComponentActivity() {
     }
 
     val dp: Float get() = resources.displayMetrics.density
+
+    /** 文字の大きさに合わせた、ジャケット等のサイズ(px) */
+    fun scaled(dpValue: Float): Int = (dpValue * dp * AppSettings.contentScale(this)).toInt()
 }

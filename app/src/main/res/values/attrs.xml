@@ -2,4 +2,7 @@
     <attr name="appAccent" format="color" />
     <attr name="appBg" format="color" />
     <attr name="appSurface" format="color" />
+    <attr name="appText" format="color" />
+    <attr name="appText2" format="color" />
+    <attr name="appIsLight" format="boolean" />
 </resources>

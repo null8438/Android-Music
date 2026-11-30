@@ -243,6 +243,8 @@ class MainActivity : BaseActivity() {
         hToggle = header.findViewById(R.id.hToggle)
         hTabSongs = header.findViewById(R.id.hTabSongs)
         hTabAlbums = header.findViewById(R.id.hTabAlbums)
+        val headerCover = minOf(scaled(220f), (resources.displayMetrics.widthPixels * 0.8f).toInt())
+        hCover.setSize(headerCover, headerCover)
         detailList.addHeaderView(header, null, false)
         detailList.adapter = detailAdapter
         detailList.setOnItemClickListener { _, _, pos, _ ->
@@ -269,6 +271,12 @@ class MainActivity : BaseActivity() {
         }
         findViewById<View>(R.id.btnDetailBack).setOnClickListener { popPage() }
 
+        // ミニプレーヤーに隠れないよう、一覧の下に余白
+        val bottomPad = scaled(64f) + (24 * dp).toInt()
+        listOf(gridAlbums, listArtists, listSongs, listFavorites, detailList, searchList).forEach {
+            it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, bottomPad)
+        }
+
         // ミニプレーヤー
         mini = findViewById(R.id.mini)
         miniCover = findViewById(R.id.miniCover)
@@ -277,6 +285,9 @@ class MainActivity : BaseActivity() {
         miniPlay = findViewById(R.id.miniPlay)
         miniProgress = findViewById(R.id.miniProgress)
         miniCover.roundCorners(4 * dp)
+        miniCover.setSize(scaled(44f), scaled(44f))
+        miniPlay.setSize(scaled(52f), scaled(52f))
+        mini.setSize(mini.layoutParams.width, scaled(64f))
         mini.setOnClickListener { showNowPlaying() }
         miniPlay.setOnClickListener { togglePlay() }
 
@@ -574,7 +585,7 @@ class MainActivity : BaseActivity() {
     private fun updateFavButton() {
         val fav = currentUri != null && currentUri in favs
         npFav.setImageResource(if (fav) R.drawable.ic_heart else R.drawable.ic_heart_outline)
-        npFav.imageTintList = ColorStateList.valueOf(if (fav) accent else getColor(R.color.text))
+        npFav.imageTintList = ColorStateList.valueOf(if (fav) accent else themeColor(R.attr.appText))
     }
 
     private fun showSongMenu(anchor: View, song: Song) {
@@ -765,7 +776,7 @@ class MainActivity : BaseActivity() {
         }
         hCover.invalidateOutline()
         header.background = null
-        Covers.load(hCover, coverKey, lifecycleScope, (220 * dp).toInt()) { color ->
+        Covers.load(hCover, coverKey, lifecycleScope, hCover.layoutParams.width) { color ->
             header.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(color, themeColor(R.attr.appBg))
             )
@@ -827,7 +838,7 @@ class MainActivity : BaseActivity() {
         miniPlay.setImageResource(playIcon)
         npPlay.setImageResource(playIcon)
 
-        val white = getColor(R.color.text)
+        val white = themeColor(R.attr.appText)
         npShuffle.imageTintList = ColorStateList.valueOf(if (c.shuffleModeEnabled) accent else white)
         npRepeat.imageTintList =
             ColorStateList.valueOf(if (c.repeatMode == Player.REPEAT_MODE_OFF) white else accent)
@@ -853,7 +864,7 @@ class MainActivity : BaseActivity() {
         if (artKey != shownArtKey) {
             shownArtKey = artKey
             if (song != null) {
-                Covers.load(miniCover, song.albumKey, lifecycleScope, (64 * dp).toInt())
+                Covers.load(miniCover, song.albumKey, lifecycleScope, scaled(44f))
                 Covers.load(npCover, song.albumKey, lifecycleScope, (480 * dp).toInt()) { applyThemeColor(it) }
             } else {
                 Covers.setPlaceholder(miniCover, artKey)
@@ -923,33 +934,45 @@ class MainActivity : BaseActivity() {
     // 行の表示
     // =========================================================
 
+    /** View の幅・高さを設定（ジャケットを文字サイズに合わせて拡大するため） */
+    private fun View.setSize(w: Int, h: Int) {
+        layoutParams = layoutParams.also { it.width = w; it.height = h }
+    }
+
     private fun inflate(layout: Int, parent: ViewGroup): View =
         LayoutInflater.from(this).inflate(layout, parent, false)
 
     private fun bindArtist(convertView: View?, parent: ViewGroup, a: Artist): View {
         val v = convertView ?: inflate(R.layout.item_artist, parent).also {
-            it.findViewById<View>(R.id.cover).circle()
+            it.findViewById<View>(R.id.cover).apply { circle(); setSize(scaled(60f), scaled(60f)) }
+            it.minimumHeight = scaled(76f)
         }
         v.findViewById<TextView>(R.id.name).text = a.name
         v.findViewById<TextView>(R.id.sub).text = "${a.albums.size}枚のアルバム • ${a.songs.size}曲"
-        Covers.load(v.findViewById(R.id.cover), a.albums.firstOrNull()?.key, lifecycleScope, (60 * dp).toInt())
+        Covers.load(v.findViewById(R.id.cover), a.albums.firstOrNull()?.key, lifecycleScope, scaled(60f))
         return v
     }
 
     private fun bindAlbumRow(convertView: View?, parent: ViewGroup, a: Album): View {
         val v = convertView ?: inflate(R.layout.item_artist, parent).also {
-            it.findViewById<View>(R.id.cover).roundCorners(4 * dp)
+            it.findViewById<View>(R.id.cover).apply { roundCorners(4 * dp); setSize(scaled(60f), scaled(60f)) }
+            it.minimumHeight = scaled(76f)
         }
         v.findViewById<TextView>(R.id.name).text = a.name
         v.findViewById<TextView>(R.id.sub).text =
             listOfNotNull(a.year.takeIf { it > 0 }?.toString(), a.artist, "${a.songs.size}曲").joinToString(" • ")
-        Covers.load(v.findViewById(R.id.cover), a.key, lifecycleScope, (60 * dp).toInt())
+        Covers.load(v.findViewById(R.id.cover), a.key, lifecycleScope, scaled(60f))
         return v
     }
 
     private fun bindSong(convertView: View?, parent: ViewGroup, s: Song, position: Int, showCover: Boolean, numbered: Boolean = false): View {
         val v = convertView ?: inflate(R.layout.item_song, parent).also {
-            it.findViewById<View>(R.id.coverBox).roundCorners(4 * dp)
+            it.minimumHeight = scaled(64f)
+            it.findViewById<View>(R.id.coverBox).apply { roundCorners(4 * dp); setSize(scaled(48f), scaled(48f)) }
+            it.findViewById<View>(R.id.coverEq).setSize(scaled(18f), scaled(18f))
+            it.findViewById<View>(R.id.numEq).setSize(scaled(14f), scaled(14f))
+            it.findViewById<View>(R.id.numBox).apply { setSize(scaled(32f), layoutParams.height) }
+            it.findViewById<View>(R.id.heart).setSize(scaled(13f), scaled(13f))
             it.findViewById<EqualizerView>(R.id.coverEq).color = accent
             it.findViewById<EqualizerView>(R.id.numEq).color = accent
             it.findViewById<ImageView>(R.id.heart).imageTintList = ColorStateList.valueOf(accent)
@@ -967,7 +990,7 @@ class MainActivity : BaseActivity() {
         if (showCover) {
             coverBox.visibility = View.VISIBLE
             numBox.visibility = View.GONE
-            Covers.load(v.findViewById(R.id.cover), s.albumKey, lifecycleScope, (48 * dp).toInt())
+            Covers.load(v.findViewById(R.id.cover), s.albumKey, lifecycleScope, scaled(48f))
             scrim.visibility = if (current) View.VISIBLE else View.GONE
             coverEq.visibility = if (current) View.VISIBLE else View.GONE
             coverEq.animating = current && isPlaying
@@ -989,7 +1012,7 @@ class MainActivity : BaseActivity() {
             sub.text = if (numbered) s.artist else s.album
         }
         title.text = s.title
-        title.setTextColor(if (current) accent else getColor(R.color.text))
+        title.setTextColor(if (current) accent else themeColor(R.attr.appText))
         v.findViewById<View>(R.id.heart).visibility = if (s.uri in favs) View.VISIBLE else View.GONE
         v.findViewById<TextView>(R.id.dur).text = if (s.duration > 0) formatTime(s.duration) else ""
         return v

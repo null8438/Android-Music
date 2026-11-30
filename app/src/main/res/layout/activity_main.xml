@@ -25,7 +25,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/library"
-                android:textColor="@color/text"
+                android:textColor="?attr/appText"
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
@@ -73,7 +73,7 @@
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:paddingBottom="4dp"
-            android:textColor="@color/text2"
+            android:textColor="?attr/appText2"
             android:textSize="12sp"
             android:visibility="gone" />
 
@@ -127,7 +127,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="@string/no_folder"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appText"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -184,8 +184,8 @@
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
-                android:textColor="@color/text"
-                android:textColorHint="@color/text2"
+                android:textColor="?attr/appText"
+                android:textColorHint="?attr/appText2"
                 android:textSize="16sp" />
 
             <ImageButton
@@ -213,7 +213,7 @@
                 android:gravity="center"
                 android:padding="32dp"
                 android:text="@string/no_results"
-                android:textColor="@color/text2"
+                android:textColor="?attr/appText2"
                 android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
@@ -280,7 +280,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:singleLine="true"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appText"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -290,7 +290,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:singleLine="true"
-                    android:textColor="@color/text2"
+                    android:textColor="?attr/appText2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -313,8 +313,8 @@
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
             android:max="1000"
-            android:progressBackgroundTint="#40FFFFFF"
-            android:progressTint="#FFFFFFFF" />
+            android:progressBackgroundTint="?attr/appText2"
+            android:progressTint="?attr/appText" />
     </LinearLayout>
 
     <include layout="@layout/now_playing" />

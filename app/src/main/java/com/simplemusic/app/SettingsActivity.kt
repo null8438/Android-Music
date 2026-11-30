@@ -63,7 +63,7 @@ class SettingsActivity : BaseActivity() {
         }, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()))
         bar.addView(TextView(this).apply {
             setText(R.string.settings)
-            setTextColor(getColor(R.color.text))
+            setTextColor(themeColor(R.attr.appText))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             typeface = Typeface.DEFAULT_BOLD
             setPadding((8 * dp).toInt(), 0, 0, 0)
@@ -144,12 +144,12 @@ class SettingsActivity : BaseActivity() {
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(this).apply {
             text = title
-            setTextColor(getColor(R.color.text))
+            setTextColor(themeColor(R.attr.appText))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         })
         texts.addView(TextView(this).apply {
             text = value
-            setTextColor(getColor(R.color.text2))
+            setTextColor(themeColor(R.attr.appText2))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             maxLines = 2
         })
@@ -168,7 +168,7 @@ class SettingsActivity : BaseActivity() {
     private fun dot(color: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(color)
-        setStroke((1 * dp).toInt(), 0x55FFFFFF)
+        setStroke((1 * dp).toInt(), 0x88808080.toInt())
     }
 
     /** 選択肢から選ぶ設定。選ぶと画面を作り直して反映 */

@@ -12,6 +12,9 @@
         <item name="appAccent">@color/accent</item>
         <item name="appBg">@color/bg</item>
         <item name="appSurface">@color/surface2</item>
+        <item name="appText">@color/text</item>
+        <item name="appText2">@color/text2</item>
+        <item name="appIsLight">false</item>
     </style>
 
     <!-- アクセントカラー（設定で切り替え） -->
@@ -45,5 +48,32 @@
         <item name="appBg">@color/bg_wine</item>
         <item name="appSurface">#FF3A2129</item>
         <item name="android:windowBackground">@color/bg_wine</item>
+    </style>
+    <!-- 白系（ライトテーマ） -->
+    <style name="Bg.White">
+        <item name="appBg">@color/bg_white</item>
+        <item name="appSurface">#FFEDEDED</item>
+        <item name="appText">#FF111111</item>
+        <item name="appText2">#FF6A6A6A</item>
+        <item name="appIsLight">true</item>
+        <item name="android:windowBackground">@color/bg_white</item>
+        <item name="android:textColorPrimary">#FF111111</item>
+        <item name="android:textColorSecondary">#FF6A6A6A</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:alertDialogTheme">@android:style/Theme.Material.Light.Dialog.Alert</item>
+    </style>
+    <style name="Bg.LightGray">
+        <item name="appBg">@color/bg_lightgray</item>
+        <item name="appSurface">#FFE0E1E5</item>
+        <item name="appText">#FF15171A</item>
+        <item name="appText2">#FF64676E</item>
+        <item name="appIsLight">true</item>
+        <item name="android:windowBackground">@color/bg_lightgray</item>
+        <item name="android:textColorPrimary">#FF15171A</item>
+        <item name="android:textColorSecondary">#FF64676E</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:alertDialogTheme">@android:style/Theme.Material.Light.Dialog.Alert</item>
     </style>
 </resources>

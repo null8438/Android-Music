@@ -38,7 +38,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/now_playing"
-                android:textColor="@color/text2"
+                android:textColor="?attr/appText2"
                 android:textSize="11sp" />
 
             <TextView
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textColor="@color/text"
+                android:textColor="?attr/appText"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -87,7 +87,7 @@
                 android:ellipsize="marquee"
                 android:marqueeRepeatLimit="marquee_forever"
                 android:singleLine="true"
-                android:textColor="@color/text"
+                android:textColor="?attr/appText"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -98,7 +98,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textColor="@color/text2"
+                android:textColor="?attr/appText2"
                 android:textSize="16sp" />
         </LinearLayout>
 
@@ -121,9 +121,9 @@
         android:layout_marginTop="16dp"
         android:layout_marginStart="-16dp"
         android:layout_marginEnd="-16dp"
-        android:progressBackgroundTint="#55FFFFFF"
-        android:progressTint="#FFFFFFFF"
-        android:thumbTint="#FFFFFFFF" />
+        android:progressBackgroundTint="?attr/appText2"
+        android:progressTint="?attr/appText"
+        android:thumbTint="?attr/appText" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="0:00"
-            android:textColor="@color/text2"
+            android:textColor="?attr/appText2"
             android:textSize="12sp" />
 
         <TextView
@@ -144,7 +144,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0:00"
-            android:textColor="@color/text2"
+            android:textColor="?attr/appText2"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -182,7 +182,7 @@
                 android:padding="14dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play"
-                android:tint="#FF000000" />
+                android:tint="?attr/appBg" />
         </FrameLayout>
 
         <ImageButton

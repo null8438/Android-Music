@@ -6,6 +6,6 @@
     android:paddingTop="20dp"
     android:paddingEnd="16dp"
     android:paddingBottom="8dp"
-    android:textColor="@color/text"
+    android:textColor="?attr/appText"
     android:textSize="18sp"
     android:textStyle="bold" />

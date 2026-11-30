@@ -23,9 +23,9 @@ object AppSettings {
         R.style.Accent_Orange, R.style.Accent_Red, R.style.Accent_Cyan
     )
 
-    val BG_LABELS = arrayOf("ブラック", "チャコール", "ネイビー", "ワイン")
-    val BG_COLORS = intArrayOf(0xFF121212.toInt(), 0xFF1D1F24.toInt(), 0xFF0E1626.toInt(), 0xFF1E0F14.toInt())
-    private val BG_STYLES = intArrayOf(R.style.Bg_Black, R.style.Bg_Charcoal, R.style.Bg_Navy, R.style.Bg_Wine)
+    val BG_LABELS = arrayOf("ブラック", "チャコール", "ネイビー", "ワイン", "ホワイト", "ライトグレー")
+    val BG_COLORS = intArrayOf(0xFF121212.toInt(), 0xFF1D1F24.toInt(), 0xFF0E1626.toInt(), 0xFF1E0F14.toInt(), 0xFFFFFFFF.toInt(), 0xFFF3F4F6.toInt())
+    private val BG_STYLES = intArrayOf(R.style.Bg_Black, R.style.Bg_Charcoal, R.style.Bg_Navy, R.style.Bg_Wine, R.style.Bg_White, R.style.Bg_LightGray)
 
     const val FONT = "font_size"
     const val DISPLAY = "display_size"
@@ -50,6 +50,9 @@ object AppSettings {
     }
 
     fun styleVersion(ctx: Context) = p(ctx).getInt(STYLE_VERSION, 0)
+
+    /** 文字の大きさに合わせてジャケットや行の高さも拡大する倍率 */
+    fun contentScale(ctx: Context) = fontScale(ctx)
 
     fun fontScale(ctx: Context) = FONT_SCALES[get(ctx, FONT).coerceIn(FONT_SCALES.indices)]
     fun displayScale(ctx: Context) = DISPLAY_SCALES[get(ctx, DISPLAY).coerceIn(DISPLAY_SCALES.indices)]

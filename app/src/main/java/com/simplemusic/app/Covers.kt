@@ -29,6 +29,9 @@ object Covers {
     }
     private val colors = ConcurrentHashMap<String, Int>()
 
+    /** 白系テーマのときは背景色を明るめに作る */
+    @Volatile var light = false
+
     private fun dir(ctx: Context) = File(ctx.filesDir, "covers").apply { mkdirs() }
 
     private fun hash(key: String): String =
@@ -85,19 +88,25 @@ object Covers {
     /** キーから決まる、ジャケットが無いとき用の色 */
     fun placeholderColor(key: String?): Int {
         val h = ((key?.hashCode() ?: 0) and 0x7fffffff) % 360
-        return Color.HSVToColor(floatArrayOf(h.toFloat(), 0.45f, 0.42f))
+        return if (light) Color.HSVToColor(floatArrayOf(h.toFloat(), 0.30f, 0.80f))
+        else Color.HSVToColor(floatArrayOf(h.toFloat(), 0.45f, 0.42f))
     }
 
     /** 背景用に、画像の平均色を落ち着いた暗めの色にする */
     private fun deepen(c: Int): Int {
         val hsv = FloatArray(3)
         Color.colorToHSV(c, hsv)
-        hsv[1] = hsv[1].coerceAtMost(0.75f)
-        hsv[2] = hsv[2].coerceIn(0.22f, 0.45f)
+        if (light) {
+            hsv[1] = hsv[1].coerceAtMost(0.40f)
+            hsv[2] = hsv[2].coerceIn(0.82f, 0.95f)
+        } else {
+            hsv[1] = hsv[1].coerceAtMost(0.75f)
+            hsv[2] = hsv[2].coerceIn(0.22f, 0.45f)
+        }
         return Color.HSVToColor(hsv)
     }
 
-    fun colorOf(key: String, bmp: Bitmap): Int = colors.getOrPut(key) {
+    fun colorOf(key: String, bmp: Bitmap): Int = colors.getOrPut("$light|$key") {
         deepen(Bitmap.createScaledBitmap(bmp, 1, 1, true).getPixel(0, 0))
     }
 

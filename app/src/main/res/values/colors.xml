@@ -10,4 +10,6 @@
     <color name="bg_charcoal">#FF1D1F24</color>
     <color name="bg_navy">#FF0E1626</color>
     <color name="bg_wine">#FF1E0F14</color>
+    <color name="bg_white">#FFFFFFFF</color>
+    <color name="bg_lightgray">#FFF3F4F6</color>
 </resources>

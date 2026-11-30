@@ -19,7 +19,7 @@
         android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/text"
+        android:textColor="?attr/appText"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -29,6 +29,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/text2"
+        android:textColor="?attr/appText2"
         android:textSize="12sp" />
 </LinearLayout>
