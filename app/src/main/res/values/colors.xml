@@ -1,9 +1,13 @@
 <resources>
     <color name="bg">#FF121212</color>
-    <color name="surface">#FF1E1E1E</color>
     <color name="surface2">#FF2A2A2A</color>
     <color name="text">#FFFFFFFF</color>
     <color name="text2">#FFB3B3B3</color>
     <color name="accent">#FF2BD96B</color>
     <color name="highlight">#1AFFFFFF</color>
+
+    <color name="bg_black">#FF121212</color>
+    <color name="bg_charcoal">#FF1D1F24</color>
+    <color name="bg_navy">#FF0E1626</color>
+    <color name="bg_wine">#FF1E0F14</color>
 </resources>

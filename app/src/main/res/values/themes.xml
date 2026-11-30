@@ -9,5 +9,39 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text2</item>
+        <item name="appAccent">@color/accent</item>
+        <item name="appBg">@color/bg</item>
+        <item name="appSurface">@color/surface2</item>
+    </style>
+
+    <!-- アクセントカラー（設定で切り替え） -->
+    <style name="Accent.Green"><item name="appAccent">#FF2BD96B</item><item name="android:colorAccent">#FF2BD96B</item></style>
+    <style name="Accent.Blue"><item name="appAccent">#FF4C9AFF</item><item name="android:colorAccent">#FF4C9AFF</item></style>
+    <style name="Accent.Purple"><item name="appAccent">#FFB388FF</item><item name="android:colorAccent">#FFB388FF</item></style>
+    <style name="Accent.Pink"><item name="appAccent">#FFFF6FAE</item><item name="android:colorAccent">#FFFF6FAE</item></style>
+    <style name="Accent.Orange"><item name="appAccent">#FFFFA040</item><item name="android:colorAccent">#FFFFA040</item></style>
+    <style name="Accent.Red"><item name="appAccent">#FFFF5252</item><item name="android:colorAccent">#FFFF5252</item></style>
+    <style name="Accent.Cyan"><item name="appAccent">#FF26D9D9</item><item name="android:colorAccent">#FF26D9D9</item></style>
+
+    <!-- 背景色（設定で切り替え） -->
+    <style name="Bg.Black">
+        <item name="appBg">@color/bg_black</item>
+        <item name="appSurface">#FF2A2A2A</item>
+        <item name="android:windowBackground">@color/bg_black</item>
+    </style>
+    <style name="Bg.Charcoal">
+        <item name="appBg">@color/bg_charcoal</item>
+        <item name="appSurface">#FF33363D</item>
+        <item name="android:windowBackground">@color/bg_charcoal</item>
+    </style>
+    <style name="Bg.Navy">
+        <item name="appBg">@color/bg_navy</item>
+        <item name="appSurface">#FF1F2B42</item>
+        <item name="android:windowBackground">@color/bg_navy</item>
+    </style>
+    <style name="Bg.Wine">
+        <item name="appBg">@color/bg_wine</item>
+        <item name="appSurface">#FF3A2129</item>
+        <item name="android:windowBackground">@color/bg_wine</item>
     </style>
 </resources>

@@ -4,14 +4,17 @@
     <string name="tab_albums">アルバム</string>
     <string name="tab_artists">アーティスト</string>
     <string name="tab_songs">曲</string>
+    <string name="tab_favorites">お気に入り</string>
+    <string name="settings">設定</string>
+    <string name="search">検索</string>
+    <string name="search_hint">曲、アルバム、アーティストを検索</string>
+    <string name="no_results">見つかりませんでした</string>
     <string name="pick_folder">フォルダを選択</string>
-    <string name="ext_settings">拡張子の設定</string>
-    <string name="reload">再読み込み</string>
     <string name="no_folder">音楽フォルダを選択してください</string>
     <string name="no_songs">曲が見つかりませんでした</string>
+    <string name="no_favorites">お気に入りはまだありません\n曲を長押しするか、再生画面のハートで追加できます</string>
     <string name="not_playing">再生していません</string>
     <string name="now_playing">再生中</string>
-    <string name="ext_dialog_title">対象の拡張子（カンマ区切り）</string>
     <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>
     <string name="reset">既定に戻す</string>
@@ -25,5 +28,30 @@
     <string name="next">次の曲</string>
     <string name="play_pause">再生/一時停止</string>
     <string name="back">戻る</string>
-    <string name="menu">メニュー</string>
+    <string name="favorite">お気に入り</string>
+    <string name="fav_add">お気に入りに追加</string>
+    <string name="fav_remove">お気に入りから削除</string>
+    <string name="go_album">アルバムを表示</string>
+    <string name="go_artist">アーティストを表示</string>
+    <string name="section_songs">曲</string>
+    <string name="section_albums">アルバム</string>
+    <string name="section_artists">アーティスト</string>
+
+    <!-- 設定 -->
+    <string name="set_library">ライブラリ</string>
+    <string name="set_folder">音楽フォルダ</string>
+    <string name="set_folder_none">未選択</string>
+    <string name="set_folder_confirm">音楽フォルダを変更しますか？</string>
+    <string name="set_exts">対象の拡張子</string>
+    <string name="ext_dialog_title">対象の拡張子（カンマ区切り）</string>
+    <string name="set_reload">ライブラリを再読み込み</string>
+    <string name="set_reload_sub">タグやジャケットを読み直します</string>
+    <string name="set_reload_confirm">ライブラリを再読み込みしますか？</string>
+    <string name="set_display">表示</string>
+    <string name="set_display_size">表示サイズ</string>
+    <string name="set_font_size">文字の大きさ</string>
+    <string name="set_grid">アルバムの列数</string>
+    <string name="set_accent">アクセントカラー</string>
+    <string name="set_bg">背景の色合い</string>
+    <string name="set_change">変更</string>
 </resources>

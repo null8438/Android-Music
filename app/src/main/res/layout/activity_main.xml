@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="?attr/appBg"
     android:fitsSystemWindows="true">
 
     <!-- ライブラリ画面 -->
@@ -30,26 +30,41 @@
                 android:textStyle="bold" />
 
             <ImageButton
-                android:id="@+id/btnMore"
+                android:id="@+id/btnSearch"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/menu"
-                android:src="@drawable/ic_more" />
+                android:contentDescription="@string/search"
+                android:src="@drawable/ic_search" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings"
+                android:src="@drawable/ic_settings" />
         </LinearLayout>
 
-        <LinearLayout
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="8dp">
+            android:scrollbars="none">
 
-            <TextView android:id="@+id/tabAlbums" style="@style/Chip" android:text="@string/tab_albums" />
-            <TextView android:id="@+id/tabArtists" style="@style/Chip" android:text="@string/tab_artists" />
-            <TextView android:id="@+id/tabSongs" style="@style/Chip" android:text="@string/tab_songs" />
-        </LinearLayout>
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="8dp">
+
+                <TextView android:id="@+id/tabAlbums" style="@style/Chip" android:text="@string/tab_albums" />
+                <TextView android:id="@+id/tabArtists" style="@style/Chip" android:text="@string/tab_artists" />
+                <TextView android:id="@+id/tabSongs" style="@style/Chip" android:text="@string/tab_songs" />
+                <TextView android:id="@+id/tabFavorites" style="@style/Chip" android:text="@string/tab_favorites" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <TextView
             android:id="@+id/txtStatus"
@@ -92,6 +107,11 @@
                 android:fastScrollEnabled="true"
                 android:visibility="gone" />
 
+            <ListView
+                android:id="@+id/listFavorites"
+                style="@style/List"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/emptyView"
                 android:layout_width="match_parent"
@@ -127,12 +147,83 @@
         </FrameLayout>
     </LinearLayout>
 
+    <!-- 検索 -->
+    <LinearLayout
+        android:id="@+id/search"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/appBg"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_mini"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnSearchBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:src="@drawable/ic_back" />
+
+            <EditText
+                android:id="@+id/searchEdit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/text"
+                android:textColorHint="@color/text2"
+                android:textSize="16sp" />
+
+            <ImageButton
+                android:id="@+id/btnSearchClear"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cancel"
+                android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/searchList"
+                style="@style/List" />
+
+            <TextView
+                android:id="@+id/searchEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="@string/no_results"
+                android:textColor="@color/text2"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
     <!-- アルバム / アーティスト詳細 -->
     <FrameLayout
         android:id="@+id/detail"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/bg"
+        android:background="?attr/appBg"
         android:visibility="gone">
 
         <ListView

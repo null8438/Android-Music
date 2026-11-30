@@ -1,0 +1,5 @@
+<resources>
+    <attr name="appAccent" format="color" />
+    <attr name="appBg" format="color" />
+    <attr name="appSurface" format="color" />
+</resources>
