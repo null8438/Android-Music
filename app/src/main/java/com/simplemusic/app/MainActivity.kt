@@ -3,8 +3,9 @@ package com.simplemusic.app
 import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
+import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -16,11 +17,16 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.GridView
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.ListView
+import android.widget.PopupMenu
+import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
@@ -31,32 +37,70 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var list: ListView
+    private enum class Tab { ALBUMS, ARTISTS, SONGS }
+
+    // ---- ライブラリ画面 ----
+    private lateinit var tabViews: Map<Tab, TextView>
+    private lateinit var gridAlbums: GridView
+    private lateinit var listArtists: ListView
+    private lateinit var listSongs: ListView
+    private lateinit var emptyView: View
     private lateinit var txtEmpty: TextView
-    private lateinit var txtCount: TextView
-    private lateinit var txtTitle: TextView
-    private lateinit var txtArtist: TextView
-    private lateinit var txtPos: TextView
-    private lateinit var txtDur: TextView
-    private lateinit var seek: SeekBar
-    private lateinit var btnPlay: ImageButton
-    private lateinit var btnShuffle: ImageButton
-    private lateinit var btnRepeat: ImageButton
+    private lateinit var txtStatus: TextView
+
+    // ---- 詳細画面 ----
+    private lateinit var detail: View
+    private lateinit var detailList: ListView
+    private lateinit var header: View
+    private lateinit var hCover: ImageView
+    private lateinit var hTitle: TextView
+    private lateinit var hSub: TextView
+
+    // ---- ミニプレーヤー ----
+    private lateinit var mini: View
+    private lateinit var miniCover: ImageView
+    private lateinit var miniTitle: TextView
+    private lateinit var miniArtist: TextView
+    private lateinit var miniPlay: ImageButton
+    private lateinit var miniProgress: ProgressBar
+
+    // ---- 再生画面 ----
+    private lateinit var nowPlaying: View
+    private lateinit var npCover: ImageView
+    private lateinit var npTitle: TextView
+    private lateinit var npArtist: TextView
+    private lateinit var npAlbum: TextView
+    private lateinit var npSeek: SeekBar
+    private lateinit var npPos: TextView
+    private lateinit var npDur: TextView
+    private lateinit var npPlay: ImageButton
+    private lateinit var npShuffle: ImageButton
+    private lateinit var npRepeat: ImageButton
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
 
-    private var tracks: List<Track> = emptyList()
-    private var currentId: String? = null
+    private var lib: MusicLib = MusicLib.EMPTY
+    private var tab = Tab.ALBUMS
+    private var detailSongs: List<Song> = emptyList()
+    private var currentUri: String? = null
+    private var shownArtKey: String? = "\u0001"
     private var pendingViewUri: Uri? = null
     private var userSeeking = false
+    private var loadJob: Job? = null
 
-    private val adapter = TrackAdapter()
+    private val albumAdapter = AlbumAdapter()
+    private val artistAdapter = ArtistAdapter()
+    private val songAdapter = SongAdapter { lib.songs }.apply { showCover = true }
+    private val detailAdapter = SongAdapter { detailSongs }
+
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -65,59 +109,126 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val backCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            when {
+                nowPlaying.visibility == View.VISIBLE -> hideNowPlaying()
+                detail.visibility == View.VISIBLE -> hideDetail()
+            }
+        }
+    }
+
     private val pickFolder =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri != null) {
                 runCatching {
-                    contentResolver.takePersistableUriPermission(
-                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 Library.setTree(this, uri)
-                rescan()
+                reload(force = false)
             }
         }
+
+    private val dp get() = resources.displayMetrics.density
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        bindViews()
+        onBackPressedDispatcher.addCallback(this, backCallback)
 
-        list = findViewById(R.id.list)
+        // 保持済みのライブラリがあればすぐ表示、無ければ読み込み
+        val key = libKey()
+        val kept = MusicLib.current
+        if (kept != null && MusicLib.currentKey == key) {
+            lib = kept
+            refreshLibrary()
+        } else {
+            reload(force = false)
+        }
+        selectTab(tab)
+
+        if (savedInstanceState == null) handleViewIntent(intent)
+    }
+
+    private fun bindViews() {
+        tabViews = mapOf(
+            Tab.ALBUMS to findViewById(R.id.tabAlbums),
+            Tab.ARTISTS to findViewById(R.id.tabArtists),
+            Tab.SONGS to findViewById(R.id.tabSongs)
+        )
+        tabViews.forEach { (t, v) -> v.setOnClickListener { selectTab(t) } }
+
+        gridAlbums = findViewById(R.id.gridAlbums)
+        listArtists = findViewById(R.id.listArtists)
+        listSongs = findViewById(R.id.listSongs)
+        emptyView = findViewById(R.id.emptyView)
         txtEmpty = findViewById(R.id.txtEmpty)
-        txtCount = findViewById(R.id.txtCount)
-        txtTitle = findViewById(R.id.txtTitle)
-        txtArtist = findViewById(R.id.txtArtist)
-        txtPos = findViewById(R.id.txtPos)
-        txtDur = findViewById(R.id.txtDur)
-        seek = findViewById(R.id.seek)
-        btnPlay = findViewById(R.id.btnPlay)
-        btnShuffle = findViewById(R.id.btnShuffle)
-        btnRepeat = findViewById(R.id.btnRepeat)
-        txtTitle.isSelected = true // マーキー表示
+        txtStatus = findViewById(R.id.txtStatus)
 
-        list.adapter = adapter
-        list.setOnItemClickListener { _, _, position, _ -> playAt(position) }
+        findViewById<View>(R.id.btnEmptyPick).apply {
+            isSelected = true
+            setOnClickListener { pickFolder.launch(Library.getTree(this@MainActivity)) }
+        }
+        findViewById<View>(R.id.btnMore).setOnClickListener { showMenu(it) }
 
-        findViewById<View>(R.id.btnFolder).setOnClickListener { pickFolder.launch(Library.getTree(this)) }
-        findViewById<View>(R.id.btnExt).setOnClickListener { showExtDialog() }
-        findViewById<View>(R.id.btnPrev).setOnClickListener { controller?.seekToPrevious() }
-        findViewById<View>(R.id.btnNext).setOnClickListener { controller?.seekToNext() }
-        btnPlay.setOnClickListener {
-            val c = controller ?: return@setOnClickListener
-            when {
-                c.isPlaying -> c.pause()
-                c.mediaItemCount == 0 -> if (tracks.isNotEmpty()) playAt(0)
-                else -> {
-                    if (c.playbackState == Player.STATE_IDLE) c.prepare()
-                    if (c.playbackState == Player.STATE_ENDED) c.seekToDefaultPosition(0)
-                    c.play()
-                }
-            }
+        gridAlbums.adapter = albumAdapter
+        gridAlbums.setOnItemClickListener { _, _, pos, _ -> openAlbum(lib.albums[pos]) }
+        listArtists.adapter = artistAdapter
+        listArtists.setOnItemClickListener { _, _, pos, _ -> openArtist(lib.artists[pos]) }
+        listSongs.adapter = songAdapter
+        listSongs.setOnItemClickListener { _, _, pos, _ -> playList(lib.songs, pos) }
+
+        // 詳細
+        detail = findViewById(R.id.detail)
+        detailList = findViewById(R.id.detailList)
+        header = layoutInflater.inflate(R.layout.detail_header, detailList, false)
+        hCover = header.findViewById(R.id.hCover)
+        hTitle = header.findViewById(R.id.hTitle)
+        hSub = header.findViewById(R.id.hSub)
+        detailList.addHeaderView(header, null, false)
+        detailList.adapter = detailAdapter
+        detailList.setOnItemClickListener { _, _, pos, _ ->
+            val i = pos - detailList.headerViewsCount
+            if (i in detailSongs.indices) playList(detailSongs, i)
         }
-        btnShuffle.setOnClickListener {
-            controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+        header.findViewById<View>(R.id.hPlay).setOnClickListener { playList(detailSongs, 0, shuffle = false) }
+        header.findViewById<View>(R.id.hShuffle).setOnClickListener {
+            if (detailSongs.isNotEmpty()) playList(detailSongs, Random.nextInt(detailSongs.size), shuffle = true)
         }
-        btnRepeat.setOnClickListener {
+        findViewById<View>(R.id.btnDetailBack).setOnClickListener { hideDetail() }
+
+        // ミニプレーヤー
+        mini = findViewById(R.id.mini)
+        miniCover = findViewById(R.id.miniCover)
+        miniTitle = findViewById(R.id.miniTitle)
+        miniArtist = findViewById(R.id.miniArtist)
+        miniPlay = findViewById(R.id.miniPlay)
+        miniProgress = findViewById(R.id.miniProgress)
+        miniCover.roundCorners(4 * dp)
+        mini.setOnClickListener { showNowPlaying() }
+        miniPlay.setOnClickListener { togglePlay() }
+
+        // 再生画面
+        nowPlaying = findViewById(R.id.nowPlaying)
+        npCover = findViewById(R.id.npCover)
+        npTitle = findViewById(R.id.npTitle)
+        npArtist = findViewById(R.id.npArtist)
+        npAlbum = findViewById(R.id.npAlbum)
+        npSeek = findViewById(R.id.npSeek)
+        npPos = findViewById(R.id.npPos)
+        npDur = findViewById(R.id.npDur)
+        npPlay = findViewById(R.id.npPlay)
+        npShuffle = findViewById(R.id.npShuffle)
+        npRepeat = findViewById(R.id.npRepeat)
+        npCover.roundCorners(8 * dp)
+        npTitle.isSelected = true
+        findViewById<View>(R.id.npClose).setOnClickListener { hideNowPlaying() }
+        findViewById<View>(R.id.npPrev).setOnClickListener { controller?.seekToPrevious() }
+        findViewById<View>(R.id.npNext).setOnClickListener { controller?.seekToNext() }
+        npPlay.setOnClickListener { togglePlay() }
+        npShuffle.setOnClickListener { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
+        npRepeat.setOnClickListener {
             controller?.let {
                 it.repeatMode = when (it.repeatMode) {
                     Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -126,9 +237,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        npSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
-                if (fromUser) txtPos.text = formatTime(progress.toLong())
+                if (fromUser) npPos.text = formatTime(progress.toLong())
             }
             override fun onStartTrackingTouch(sb: SeekBar) { userSeeking = true }
             override fun onStopTrackingTouch(sb: SeekBar) {
@@ -136,9 +247,6 @@ class MainActivity : ComponentActivity() {
                 controller?.seekTo(sb.progress.toLong())
             }
         })
-
-        if (savedInstanceState == null) handleViewIntent(intent)
-        rescan()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -156,7 +264,7 @@ class MainActivity : ComponentActivity() {
             controller = c
             c.addListener(playerListener)
             playPendingViewUri()
-            updateUi()
+            updatePlayerUi()
         }, MoreExecutors.directExecutor())
         handler.post(ticker)
     }
@@ -171,23 +279,51 @@ class MainActivity : ComponentActivity() {
     }
 
     private val playerListener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = updateUi()
+        override fun onEvents(player: Player, events: Player.Events) = updatePlayerUi()
     }
 
-    // ---- 再生 ----
+    // =========================================================
+    // 再生
+    // =========================================================
 
-    private fun Track.toMediaItem(): MediaItem =
-        MediaItem.Builder()
-            .setMediaId(uri.toString())
+    private fun Song.toMediaItem(): MediaItem {
+        val art = Covers.file(this@MainActivity, albumKey)
+        return MediaItem.Builder()
+            .setMediaId(uri)
             .setUri(uri)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(title)
+                    .setArtist(artist)
+                    .setAlbumTitle(album)
+                    .setAlbumArtist(albumArtist)
+                    .setTrackNumber(track.takeIf { it > 0 })
+                    .apply { if (art.exists()) setArtworkUri(Uri.fromFile(art)) }
+                    .build()
+            )
             .build()
+    }
 
-    private fun playAt(index: Int) {
+    private fun playList(songs: List<Song>, index: Int, shuffle: Boolean? = null) {
         val c = controller ?: return
-        c.setMediaItems(tracks.map { it.toMediaItem() }, index, 0L)
+        if (songs.isEmpty()) return
+        shuffle?.let { c.shuffleModeEnabled = it }
+        c.setMediaItems(songs.map { it.toMediaItem() }, index, 0L)
         c.prepare()
         c.play()
+    }
+
+    private fun togglePlay() {
+        val c = controller ?: return
+        when {
+            c.isPlaying -> c.pause()
+            c.mediaItemCount == 0 -> playList(lib.songs, 0)
+            else -> {
+                if (c.playbackState == Player.STATE_IDLE) c.prepare()
+                if (c.playbackState == Player.STATE_ENDED) c.seekToDefaultPosition(0)
+                c.play()
+            }
+        }
     }
 
     /** ファイルマネージャー等から「開く」で渡された曲を再生 */
@@ -206,36 +342,92 @@ class MainActivity : ComponentActivity() {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getString(0) else null }
         }.getOrNull() ?: uri.lastPathSegment ?: uri.toString()
-        c.setMediaItem(Track(uri, name.substringBeforeLast('.'), "").toMediaItem())
+        c.setMediaItem(
+            MediaItem.Builder()
+                .setMediaId(uri.toString())
+                .setUri(uri)
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(name.substringBeforeLast('.')).build())
+                .build()
+        )
         c.prepare()
         c.play()
     }
 
-    // ---- ライブラリ ----
+    // =========================================================
+    // ライブラリ
+    // =========================================================
 
-    private fun rescan() {
+    private fun libKey(): String = "${Library.getTree(this)}|${Library.getExtText(this)}"
+
+    private fun reload(force: Boolean) {
         val tree = Library.getTree(this)
         if (tree == null) {
-            tracks = emptyList()
-            refreshList()
+            lib = MusicLib.EMPTY
+            refreshLibrary()
             return
         }
-        txtCount.setText(R.string.scanning)
+        val key = libKey()
         val exts = Library.parseExts(Library.getExtText(this))
-        lifecycleScope.launch {
-            tracks = withContext(Dispatchers.IO) { Library.scan(applicationContext, tree, exts) }
-            refreshList()
+        if (force) Covers.clearMemory()
+        loadJob?.cancel()
+        txtStatus.visibility = View.VISIBLE
+        txtStatus.setText(R.string.scanning)
+        updateEmpty()
+        loadJob = lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                MusicLibrary.load(applicationContext, tree, exts, force) { done, total ->
+                    runOnUiThread { txtStatus.text = getString(R.string.reading_tags, done, total) }
+                }
+            }
+            MusicLib.current = result
+            MusicLib.currentKey = key
+            lib = result
+            txtStatus.visibility = View.GONE
+            refreshLibrary()
         }
     }
 
-    private fun refreshList() {
-        adapter.notifyDataSetChanged()
-        txtEmpty.visibility = if (tracks.isEmpty()) View.VISIBLE else View.GONE
-        txtCount.text = if (Library.getTree(this) == null) "" else getString(R.string.track_count, tracks.size)
+    private fun refreshLibrary() {
+        albumAdapter.notifyDataSetChanged()
+        artistAdapter.notifyDataSetChanged()
+        songAdapter.notifyDataSetChanged()
+        updateEmpty()
+    }
+
+    private fun updateEmpty() {
+        val hasTree = Library.getTree(this) != null
+        val empty = lib.songs.isEmpty() && txtStatus.visibility != View.VISIBLE
+        emptyView.visibility = if (empty) View.VISIBLE else View.GONE
+        txtEmpty.setText(if (hasTree) R.string.no_songs else R.string.no_folder)
+    }
+
+    private fun selectTab(t: Tab) {
+        tab = t
+        tabViews.forEach { (k, v) -> v.isSelected = k == t }
+        gridAlbums.visibility = if (t == Tab.ALBUMS) View.VISIBLE else View.GONE
+        listArtists.visibility = if (t == Tab.ARTISTS) View.VISIBLE else View.GONE
+        listSongs.visibility = if (t == Tab.SONGS) View.VISIBLE else View.GONE
+    }
+
+    private fun showMenu(anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menu.add(0, 1, 0, R.string.pick_folder)
+            menu.add(0, 2, 1, R.string.ext_settings)
+            menu.add(0, 3, 2, R.string.reload)
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> pickFolder.launch(Library.getTree(this@MainActivity))
+                    2 -> showExtDialog()
+                    3 -> reload(force = true)
+                }
+                true
+            }
+            show()
+        }
     }
 
     private fun showExtDialog() {
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (20 * dp).toInt()
         val edit = EditText(this).apply {
             setText(Library.getExtText(this@MainActivity))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -248,54 +440,179 @@ class MainActivity : ComponentActivity() {
             .setTitle(R.string.ext_dialog_title)
             .setView(box)
             .setPositiveButton(R.string.ok) { _, _ ->
-                val exts = Library.parseExts(edit.text.toString())
-                Library.setExtText(this, exts.joinToString(","))
-                rescan()
+                Library.setExtText(this, Library.parseExts(edit.text.toString()).joinToString(","))
+                reload(force = false)
             }
             .setNeutralButton(R.string.reset) { _, _ ->
                 Library.setExtText(this, Library.DEFAULT_EXTS)
-                rescan()
+                reload(force = false)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    // ---- 画面更新 ----
+    // =========================================================
+    // 詳細画面（アルバム / アーティスト）
+    // =========================================================
 
-    private fun updateUi() {
+    private fun openAlbum(album: Album) {
+        detailAdapter.showCover = false
+        val info = listOfNotNull(
+            album.artist,
+            album.year.takeIf { it > 0 }?.toString(),
+            "${album.songs.size}曲",
+            formatTotal(album.songs)
+        )
+        showDetail(album.key, album.name, info.joinToString(" • "), album.songs, circle = false)
+    }
+
+    private fun openArtist(artist: Artist) {
+        detailAdapter.showCover = true
+        val info = "${artist.albums.size}枚のアルバム • ${artist.songs.size}曲"
+        showDetail(artist.albums.firstOrNull()?.key, artist.name, info, artist.songs, circle = true)
+    }
+
+    private fun showDetail(coverKey: String?, title: String, sub: String, songs: List<Song>, circle: Boolean) {
+        detailSongs = songs
+        hTitle.text = title
+        hSub.text = sub
+        if (circle) hCover.circle() else hCover.roundCorners(4 * dp)
+        hCover.invalidateOutline()
+        header.background = null
+        Covers.load(hCover, coverKey, lifecycleScope, (220 * dp).toInt()) { color ->
+            header.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(color, getColor(R.color.bg))
+            )
+        }
+        detailAdapter.notifyDataSetChanged()
+        detailList.setSelection(0)
+        detail.visibility = View.VISIBLE
+        detail.alpha = 0f
+        detail.animate().alpha(1f).setDuration(150).start()
+        updateBack()
+    }
+
+    private fun hideDetail() {
+        detail.animate().alpha(0f).setDuration(120).withEndAction {
+            detail.visibility = View.GONE
+            updateBack()
+        }.start()
+    }
+
+    // =========================================================
+    // 再生画面
+    // =========================================================
+
+    private fun showNowPlaying() {
+        nowPlaying.visibility = View.VISIBLE
+        val h = findViewById<View>(R.id.root).height.toFloat()
+        nowPlaying.translationY = h
+        nowPlaying.animate().translationY(0f).setDuration(250).start()
+        updatePlayerUi()
+        updateBack()
+    }
+
+    private fun hideNowPlaying() {
+        val h = findViewById<View>(R.id.root).height.toFloat()
+        nowPlaying.animate().translationY(h).setDuration(220).withEndAction {
+            nowPlaying.visibility = View.GONE
+            updateBack()
+        }.start()
+    }
+
+    private fun updateBack() {
+        backCallback.isEnabled =
+            nowPlaying.visibility == View.VISIBLE || detail.visibility == View.VISIBLE
+    }
+
+    // =========================================================
+    // 画面更新
+    // =========================================================
+
+    private fun updatePlayerUi() {
         val c = controller ?: return
-        btnPlay.setImageResource(if (c.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
-        btnShuffle.alpha = if (c.shuffleModeEnabled) 1f else 0.35f
-        btnRepeat.alpha = if (c.repeatMode == Player.REPEAT_MODE_OFF) 0.35f else 1f
-        btnRepeat.setImageResource(
+        val hasItem = c.mediaItemCount > 0
+        mini.visibility = if (hasItem) View.VISIBLE else View.GONE
+
+        val playIcon = if (c.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        miniPlay.setImageResource(playIcon)
+        npPlay.setImageResource(playIcon)
+
+        val white = getColor(R.color.text)
+        val accent = getColor(R.color.accent)
+        npShuffle.imageTintList = ColorStateList.valueOf(if (c.shuffleModeEnabled) accent else white)
+        npRepeat.imageTintList =
+            ColorStateList.valueOf(if (c.repeatMode == Player.REPEAT_MODE_OFF) white else accent)
+        npRepeat.setImageResource(
             if (c.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat
         )
 
         val item = c.currentMediaItem
+        val song = item?.mediaId?.let { lib.byUri[it] }
         val meta = c.mediaMetadata
-        txtTitle.text = meta.title ?: item?.mediaMetadata?.title ?: getString(R.string.not_playing)
-        txtArtist.text = listOfNotNull(meta.artist, meta.albumTitle).joinToString(" - ")
+        val title = song?.title ?: meta.title?.toString() ?: getString(R.string.not_playing)
+        val artist = song?.artist ?: meta.artist?.toString() ?: ""
+        val album = song?.album ?: meta.albumTitle?.toString() ?: ""
+        miniTitle.text = title
+        miniArtist.text = artist
+        npTitle.text = title
+        npArtist.text = artist
+        npAlbum.text = album
 
-        val id = item?.mediaId
-        if (id != currentId) {
-            currentId = id
-            adapter.notifyDataSetChanged()
-            val idx = tracks.indexOfFirst { it.uri.toString() == id }
-            if (idx >= 0 && (idx < list.firstVisiblePosition || idx > list.lastVisiblePosition)) {
-                list.setSelection(idx)
+        // ジャケットと背景色（曲が変わったときだけ）
+        val artKey = song?.albumKey ?: item?.mediaId
+        if (artKey != shownArtKey) {
+            shownArtKey = artKey
+            if (song != null) {
+                Covers.load(miniCover, song.albumKey, lifecycleScope, (64 * dp).toInt())
+                Covers.load(npCover, song.albumKey, lifecycleScope, (480 * dp).toInt()) { applyThemeColor(it) }
+            } else {
+                Covers.setPlaceholder(miniCover, artKey)
+                Covers.setPlaceholder(npCover, artKey)
+                applyThemeColor(Covers.placeholderColor(artKey))
             }
         }
+        // 外部から開いたファイルは埋め込みジャケットを使う
+        if (song == null) {
+            meta.artworkData?.let { data ->
+                BitmapFactory.decodeByteArray(data, 0, data.size)?.let { bmp ->
+                    Covers.setBitmap(npCover, bmp)
+                    Covers.setBitmap(miniCover, bmp)
+                }
+            }
+        }
+
+        val uri = item?.mediaId
+        if (uri != currentUri) {
+            currentUri = uri
+            songAdapter.notifyDataSetChanged()
+            detailAdapter.notifyDataSetChanged()
+        }
         updateProgress()
+    }
+
+    private fun applyThemeColor(color: Int) {
+        mini.background = GradientDrawable().apply {
+            cornerRadius = 8 * dp
+            setColor(color)
+        }
+        nowPlaying.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(color, getColor(R.color.bg))
+        )
     }
 
     private fun updateProgress() {
         val c = controller ?: return
         val dur = c.duration.takeIf { it > 0 } ?: 0L
-        seek.max = dur.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        txtDur.text = formatTime(dur)
+        val pos = c.currentPosition.coerceIn(0L, if (dur > 0) dur else Long.MAX_VALUE)
+        miniProgress.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
+        npSeek.max = dur.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        npDur.text = formatTime(dur)
         if (!userSeeking) {
-            seek.progress = c.currentPosition.coerceIn(0L, dur).toInt()
-            txtPos.text = formatTime(c.currentPosition.coerceAtLeast(0L))
+            npSeek.progress = pos.coerceAtMost(dur).toInt()
+            npPos.text = formatTime(pos)
         }
     }
 
@@ -305,24 +622,81 @@ class MainActivity : ComponentActivity() {
         else "%d:%02d".format(s / 60, s % 60)
     }
 
-    private inner class TrackAdapter : BaseAdapter() {
-        override fun getCount() = tracks.size
-        override fun getItem(position: Int) = tracks[position]
+    private fun formatTotal(songs: List<Song>): String? {
+        val min = songs.sumOf { it.duration } / 60000
+        if (min <= 0) return null
+        return if (min >= 60) "${min / 60}時間${min % 60}分" else "${min}分"
+    }
+
+    // =========================================================
+    // アダプター
+    // =========================================================
+
+    private inner class AlbumAdapter : BaseAdapter() {
+        override fun getCount() = lib.albums.size
+        override fun getItem(position: Int) = lib.albums[position]
         override fun getItemId(position: Int) = position.toLong()
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val v = convertView
-                ?: layoutInflater.inflate(android.R.layout.simple_list_item_2, parent, false)
-            val t = tracks[position]
-            val t1 = v.findViewById<TextView>(android.R.id.text1)
-            val t2 = v.findViewById<TextView>(android.R.id.text2)
-            t1.text = t.title
-            t1.setSingleLine(true)
-            t2.text = t.folder
-            t2.setSingleLine(true)
-            val playing = t.uri.toString() == currentId
-            t1.setTypeface(null, if (playing) Typeface.BOLD else Typeface.NORMAL)
-            v.setBackgroundColor(if (playing) getColor(R.color.highlight) else Color.TRANSPARENT)
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_album, parent, false).also {
+                it.findViewById<View>(R.id.cover).roundCorners(4 * dp)
+            }
+            val a = lib.albums[position]
+            v.findViewById<TextView>(R.id.name).text = a.name
+            v.findViewById<TextView>(R.id.sub).text = a.artist
+            Covers.load(v.findViewById(R.id.cover), a.key, lifecycleScope, (200 * dp).toInt())
+            return v
+        }
+    }
+
+    private inner class ArtistAdapter : BaseAdapter() {
+        override fun getCount() = lib.artists.size
+        override fun getItem(position: Int) = lib.artists[position]
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_artist, parent, false).also {
+                it.findViewById<View>(R.id.cover).circle()
+            }
+            val a = lib.artists[position]
+            v.findViewById<TextView>(R.id.name).text = a.name
+            v.findViewById<TextView>(R.id.sub).text = "${a.albums.size}枚のアルバム • ${a.songs.size}曲"
+            Covers.load(v.findViewById(R.id.cover), a.albums.firstOrNull()?.key, lifecycleScope, (60 * dp).toInt())
+            return v
+        }
+    }
+
+    private inner class SongAdapter(private val source: () -> List<Song>) : BaseAdapter() {
+        var showCover = false
+
+        override fun getCount() = source().size
+        override fun getItem(position: Int) = source()[position]
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_song, parent, false).also {
+                it.findViewById<View>(R.id.cover).roundCorners(4 * dp)
+            }
+            val s = source()[position]
+            val cover = v.findViewById<ImageView>(R.id.cover)
+            val num = v.findViewById<TextView>(R.id.num)
+            val title = v.findViewById<TextView>(R.id.title)
+            val playing = s.uri == currentUri
+
+            if (showCover) {
+                cover.visibility = View.VISIBLE
+                num.visibility = View.GONE
+                Covers.load(cover, s.albumKey, lifecycleScope, (48 * dp).toInt())
+                v.findViewById<TextView>(R.id.sub).text = "${s.artist} • ${s.album}"
+            } else {
+                cover.visibility = View.GONE
+                num.visibility = View.VISIBLE
+                num.text = if (s.track > 0) s.track.toString() else (position + 1).toString()
+                v.findViewById<TextView>(R.id.sub).text = s.artist
+            }
+            title.text = s.title
+            title.setTextColor(getColor(if (playing) R.color.accent else R.color.text))
+            v.findViewById<TextView>(R.id.dur).text = if (s.duration > 0) formatTime(s.duration) else ""
             return v
         }
     }
