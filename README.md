@@ -27,6 +27,7 @@ Android Studio で開いて実行するか:
 ```
 
 APK は `app/build/outputs/apk/debug/` に出力されます。
-GitHub に push すると GitHub Actions でもビルドされ、Actions の実行結果ページから `SimpleMusic-debug` として APK をダウンロードできます。
+GitHub に push すると GitHub Actions でビルドされ、最新の APK がリリースページに置かれます:
+https://github.com/null8438/Android-Music/releases/latest/download/SimpleMusic.apk
 
 対応: Android 7.0 (API 24) 以上
